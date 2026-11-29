@@ -48,10 +48,10 @@ export function Products() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  const [mainCategory, setMainCategory] = useState<"Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit">("Jersey");
+  const [mainCategory, setMainCategory] = useState<"Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit" | "Jackets">("Jersey");
   const [subCategory, setSubCategory] = useState<string>("Football");
 
-  function handleMainCategoryChange(val: "Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit") {
+  function handleMainCategoryChange(val: "Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit" | "Jackets") {
     setMainCategory(val);
     if (val === "Boots") {
       setSubCategory("");
@@ -72,6 +72,10 @@ export function Products() {
     else if (val === "Complete Kit") {
       setSubCategory("");
       setForm((f) => ({ ...f, category: "Complete Kit", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
+    }
+    else if (val === "Jackets") {
+      setSubCategory("");
+      setForm((f) => ({ ...f, category: "Jackets", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
     }
     else {
       setSubCategory("Football");
@@ -159,6 +163,9 @@ export function Products() {
       setSubCategory("");
     } else if (lower.includes("complete kit")) {
       setMainCategory("Complete Kit");
+      setSubCategory("");
+    } else if (lower.includes("jacket")) {
+      setMainCategory("Jackets");
       setSubCategory("");
     } else if (lower.includes("t shirt")) {
       setMainCategory("Oversized T Shirt");
@@ -531,6 +538,7 @@ export function Products() {
                 <option value="Socks">Socks</option>
                 <option value="Shin Guards">Shin Guards</option>
                 <option value="Complete Kit">Complete Kit</option>
+                <option value="Jackets">Jackets</option>
               </select>
             </Field>
             {mainCategory === "Jersey" && (
