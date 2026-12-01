@@ -30,7 +30,7 @@ const emptyForm: Omit<Product, "id" | "createdAt"> = {
   brand: "",
   jerseyYear: "",
 };
-const tags: Product["tag"][] = ["", "New", "Sale", "Hot", "Trendy", "IPL", "FIFA"];
+const tags: Product["tag"][] = ["", "New", "Sale", "Hot", "Trendy", "IPL", "EXCLUSIVE", "FIFA"];
 const JERSEY_VERSIONS = ["Club", "Player", "Retro", "Master"];
 const JERSEY_YEARS = ["2026", "2025", "2024", "2023"];
 
@@ -48,10 +48,10 @@ export function Products() {
   const [form, setForm] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  const [mainCategory, setMainCategory] = useState<"Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit" | "Jackets">("Jersey");
+  const [mainCategory, setMainCategory] = useState<"Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit" | "Jackets" | "Others">("Jersey");
   const [subCategory, setSubCategory] = useState<string>("Football");
 
-  function handleMainCategoryChange(val: "Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit" | "Jackets") {
+  function handleMainCategoryChange(val: "Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit" | "Jackets" | "Others") {
     setMainCategory(val);
     if (val === "Boots") {
       setSubCategory("");
@@ -76,6 +76,10 @@ export function Products() {
     else if (val === "Jackets") {
       setSubCategory("");
       setForm((f) => ({ ...f, category: "Jackets", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
+    }
+    else if (val === "Others") {
+      setSubCategory("");
+      setForm((f) => ({ ...f, category: "Others", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
     }
     else {
       setSubCategory("Football");
@@ -166,6 +170,9 @@ export function Products() {
       setSubCategory("");
     } else if (lower.includes("jacket")) {
       setMainCategory("Jackets");
+      setSubCategory("");
+    } else if (lower.includes("other")) {
+      setMainCategory("Others");
       setSubCategory("");
     } else if (lower.includes("t shirt")) {
       setMainCategory("Oversized T Shirt");
@@ -539,6 +546,7 @@ export function Products() {
                 <option value="Shin Guards">Shin Guards</option>
                 <option value="Complete Kit">Complete Kit</option>
                 <option value="Jackets">Jackets</option>
+                <option value="Others">Others</option>
               </select>
             </Field>
             {mainCategory === "Jersey" && (

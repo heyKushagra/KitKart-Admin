@@ -17,7 +17,7 @@ export interface Product {
   status: "Active" | "Draft" | "In Stock" | "Out of Stock";
   createdAt: string;
   createdAtTimestamp?: number;
-  tag?: "New" | "Sale" | "Hot" | "Trendy" | "IPL" | "FIFA" | "";
+  tag?: "New" | "Sale" | "Hot" | "Trendy" | "IPL" | "EXCLUSIVE" | "FIFA" | "";
   sizes?: string[];
   description?: string;
   contactForPrice?: boolean;
