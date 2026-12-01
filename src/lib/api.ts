@@ -176,6 +176,14 @@ function formatDate(val: any): string {
   return new Date().toLocaleDateString();
 }
 
+function sortProductsLatestFirst(products: Product[]): Product[] {
+  return products.sort((a, b) => {
+    const timeA = a.createdAtTimestamp ?? getTimestamp(a.createdAt);
+    const timeB = b.createdAtTimestamp ?? getTimestamp(b.createdAt);
+    return timeB - timeA;
+  });
+}
+
 // ---------- Products API -----------------------------------------------------
 export const productsApi = {
   async list(): Promise<Product[]> {
@@ -195,7 +203,7 @@ export const productsApi = {
           status,
         } as Product);
       });
-      return products;
+      return sortProductsLatestFirst(products);
     } catch (error) {
       console.error("Error listing products from Firestore:", error);
       return [];
@@ -218,7 +226,7 @@ export const productsApi = {
           status,
         } as Product);
       });
-      callback(products);
+      callback(sortProductsLatestFirst(products));
     }, (error) => {
       console.error("Error subscribing to products: ", error);
     });
@@ -227,6 +235,7 @@ export const productsApi = {
     await firebaseAuthReady;
     const newDocRef = doc(collection(firebaseDb, "products"));
     const createdAt = new Date().toISOString().slice(0, 10);
+    const createdAtTimestamp = Date.now();
     const { stock, price, ...rest } = input;
     const isBoot = rest.category?.toLowerCase().includes("boot");
 
@@ -243,6 +252,7 @@ export const productsApi = {
       mainImage,
       optionalImages,
       createdAt,
+      createdAtTimestamp,
     };
 
     if (price !== undefined && price !== null) {

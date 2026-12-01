@@ -16,6 +16,7 @@ export interface Product {
   image?: string; // Legacy image fallback
   status: "Active" | "Draft" | "In Stock" | "Out of Stock";
   createdAt: string;
+  createdAtTimestamp?: number;
   tag?: "New" | "Sale" | "Hot" | "Trendy" | "IPL" | "FIFA" | "";
   sizes?: string[];
   description?: string;
