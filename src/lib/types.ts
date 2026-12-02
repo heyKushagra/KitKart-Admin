@@ -64,6 +64,7 @@ export interface Order {
   courier_name?: string;
   tracking_url?: string;
   shiprocket_updated_at?: string;
+  remark?: string;
 }
 
 /** A store customer (read-only in the admin panel). */

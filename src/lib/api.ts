@@ -488,6 +488,7 @@ function parseOrderDoc(docSnap: any): Order & { _rawTime: number } {
     courier_name: data.courier_name || undefined,
     tracking_url: data.tracking_url || undefined,
     shiprocket_updated_at: data.shiprocket_updated_at || undefined,
+    remark: data.remark || undefined,
   };
 }
 
@@ -511,6 +512,14 @@ export const ordersApi = {
     const docRef = doc(firebaseDb, "orders", id);
     await updateDoc(docRef, { status });
     // Fetch the updated document to return full Order object
+    const docSnap = await getDoc(docRef);
+    return parseOrderDoc(docSnap);
+  },
+  async updateRemark(id: string, remark: string): Promise<Order> {
+    await firebaseAuthReady;
+    const docRef = doc(firebaseDb, "orders", id);
+    const trimmed = remark.trim();
+    await updateDoc(docRef, { remark: trimmed ? trimmed : deleteField() });
     const docSnap = await getDoc(docRef);
     return parseOrderDoc(docSnap);
   },

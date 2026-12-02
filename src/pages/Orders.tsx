@@ -20,6 +20,8 @@ export function Orders() {
   const [query, setQuery] = useState("");
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [remarkText, setRemarkText] = useState("");
+  const [savingRemark, setSavingRemark] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -63,6 +65,22 @@ export function Orders() {
     }
   }
 
+  async function saveRemark() {
+    if (!selectedOrder) return;
+    setSavingRemark(true);
+    try {
+      const updated = await ordersApi.updateRemark(selectedOrder.id, remarkText);
+      setOrders((prev) => prev.map((o) => (o.id === selectedOrder.id ? updated : o)));
+      setSelectedOrder(updated);
+      setRemarkText(updated.remark || "");
+      toast.success("Remark saved");
+    } catch {
+      toast.error("Could not save remark");
+    } finally {
+      setSavingRemark(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -95,7 +113,17 @@ export function Orders() {
               <tbody className="divide-y divide-slate-50">
                 {filtered.map((o) => (
                   <tr key={o.id} className="transition hover:bg-slate-50/60">
-                    <td className="px-5 py-3 font-medium text-slate-700">#{o.order_id || o.id.slice(0, 8).toUpperCase()}</td>
+                    <td className="px-5 py-3 font-medium text-slate-700">
+                      <div>#{o.order_id || o.id.slice(0, 8).toUpperCase()}</div>
+                      {o.remark && (
+                        <p
+                          className="mt-1 max-w-[180px] truncate rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-normal text-amber-800"
+                          title={o.remark}
+                        >
+                          Remark: {o.remark}
+                        </p>
+                      )}
+                    </td>
                     <td className="px-5 py-3">
                       <p className="font-medium text-slate-700">{o.customerName}</p>
                       <p className="text-xs text-slate-500">{o.customerEmail}</p>
@@ -166,7 +194,10 @@ export function Orders() {
                     </td>
                     <td className="px-5 py-3 text-right">
                       <button
-                        onClick={() => setSelectedOrder(o)}
+                        onClick={() => {
+                          setSelectedOrder(o);
+                          setRemarkText(o.remark || "");
+                        }}
                         className="text-xs font-semibold text-indigo-600 hover:text-indigo-900 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1.5 rounded-lg transition"
                       >
                         View Details
@@ -293,6 +324,28 @@ export function Orders() {
                       </div>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* Order Remark Section */}
+              <div className="bg-slate-50 p-4 rounded-xl space-y-2 border border-slate-100">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">Order Remark</h4>
+                <textarea
+                  value={remarkText}
+                  onChange={(e) => setRemarkText(e.target.value)}
+                  rows={2}
+                  placeholder="Add a remark for this order..."
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={saveRemark}
+                    disabled={savingRemark || remarkText.trim() === (selectedOrder.remark || "")}
+                    className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition disabled:opacity-50"
+                  >
+                    {savingRemark ? "Saving..." : "Save Remark"}
+                  </button>
                 </div>
               </div>
               </div>
