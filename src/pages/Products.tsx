@@ -26,6 +26,7 @@ const emptyForm: Omit<Product, "id" | "createdAt"> = {
   status: "Out of Stock",
   tag: "",
   sizes: [],
+  sizeStock: undefined,
   description: "",
   brand: "",
   jerseyYear: "",
@@ -33,6 +34,7 @@ const emptyForm: Omit<Product, "id" | "createdAt"> = {
 const tags: Product["tag"][] = ["", "New", "Sale", "Hot", "Trendy", "IPL", "EXCLUSIVE", "FIFA"];
 const JERSEY_VERSIONS = ["Club", "Player", "Retro", "Master"];
 const JERSEY_YEARS = ["2026", "2025", "2024", "2023"];
+const JERSEY_SIZES = ["xs", "s", "m", "l", "xl"];
 
 export function Products() {
   const toast = useToast();
@@ -50,40 +52,44 @@ export function Products() {
 
   const [mainCategory, setMainCategory] = useState<"Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit" | "Jackets" | "Others">("Jersey");
   const [subCategory, setSubCategory] = useState<string>("Football");
+  const [applyToAllStock, setApplyToAllStock] = useState(false);
+  const [applyAllQty, setApplyAllQty] = useState("");
 
   function handleMainCategoryChange(val: "Jersey" | "Boots" | "Oversized T Shirt" | "Socks" | "Shin Guards" | "Complete Kit" | "Jackets" | "Others") {
     setMainCategory(val);
+    setApplyToAllStock(false);
+    setApplyAllQty("");
     if (val === "Boots") {
       setSubCategory("");
-      setForm((f) => ({ ...f, category: "Football Boots", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
+      setForm((f) => ({ ...f, category: "Football Boots", mrp: undefined, price: undefined, stock: undefined, sizes: [], sizeStock: undefined, brand: "", jerseyYear: "" }));
     }
     else if (val === "Oversized T Shirt") {
       setSubCategory("");
-      setForm((f) => ({ ...f, category: "Oversized T Shirt", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
+      setForm((f) => ({ ...f, category: "Oversized T Shirt", mrp: undefined, price: undefined, stock: undefined, sizes: [], sizeStock: undefined, brand: "", jerseyYear: "" }));
     }
     else if (val === "Socks") {
       setSubCategory("");
-      setForm((f) => ({ ...f, category: "Socks", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
+      setForm((f) => ({ ...f, category: "Socks", mrp: undefined, price: undefined, stock: undefined, sizes: [], sizeStock: undefined, brand: "", jerseyYear: "" }));
     }
     else if (val === "Shin Guards") {
       setSubCategory("");
-      setForm((f) => ({ ...f, category: "Shin Guards", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
+      setForm((f) => ({ ...f, category: "Shin Guards", mrp: undefined, price: undefined, stock: undefined, sizes: [], sizeStock: undefined, brand: "", jerseyYear: "" }));
     }
     else if (val === "Complete Kit") {
       setSubCategory("");
-      setForm((f) => ({ ...f, category: "Complete Kit", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
+      setForm((f) => ({ ...f, category: "Complete Kit", mrp: undefined, price: undefined, stock: undefined, sizes: [], sizeStock: undefined, brand: "", jerseyYear: "" }));
     }
     else if (val === "Jackets") {
       setSubCategory("");
-      setForm((f) => ({ ...f, category: "Jackets", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
+      setForm((f) => ({ ...f, category: "Jackets", mrp: undefined, price: undefined, stock: undefined, sizes: [], sizeStock: undefined, brand: "", jerseyYear: "" }));
     }
     else if (val === "Others") {
       setSubCategory("");
-      setForm((f) => ({ ...f, category: "Others", mrp: undefined, price: undefined, stock: undefined, sizes: [], brand: "", jerseyYear: "" }));
+      setForm((f) => ({ ...f, category: "Others", mrp: undefined, price: undefined, stock: undefined, sizes: [], sizeStock: undefined, brand: "", jerseyYear: "" }));
     }
     else {
       setSubCategory("Football");
-      setForm((f) => ({ ...f, category: "Football Jerseys", mrp: undefined, price: 0, stock: 0, sizes: [], brand: "", jerseyYear: "" }));
+      setForm((f) => ({ ...f, category: "Football Jerseys", mrp: undefined, price: 0, stock: 0, sizes: [], sizeStock: undefined, brand: "", jerseyYear: "" }));
     }
   }
 
@@ -95,6 +101,25 @@ export function Products() {
       category: `${val} Jerseys`,
       ...(!isVersion ? { jerseyYear: "" } : {}),
     }));
+  }
+
+  function applyUniformJerseyStock(qtyValue: string) {
+    const qty = qtyValue === "" ? 0 : Math.max(0, parseInt(qtyValue, 10) || 0);
+    setForm((f) => {
+      const targetSizes = f.sizes && f.sizes.length > 0 ? f.sizes : JERSEY_SIZES;
+      const nextSizeStock: Record<string, number> = {};
+      targetSizes.forEach((s) => {
+        nextSizeStock[s] = qty;
+      });
+      const totalStock = Object.values(nextSizeStock).reduce((sum, n) => sum + n, 0);
+      return {
+        ...f,
+        sizes: targetSizes,
+        sizeStock: nextSizeStock,
+        stock: totalStock,
+        status: totalStock === 0 ? "Out of Stock" : (f.status === "Draft" ? "Draft" : "Active"),
+      };
+    });
   }
 
   // Delete confirmation state
@@ -120,10 +145,13 @@ export function Products() {
 
   function openCreate() {
     setEditingId(null);
+    setApplyToAllStock(false);
+    setApplyAllQty("");
     setForm({
       ...emptyForm,
       category: "Football Jerseys",
       jerseyYear: "",
+      sizeStock: undefined,
     });
     setMainCategory("Jersey");
     setSubCategory("Football");
@@ -141,6 +169,8 @@ export function Products() {
 
   function openEdit(product: Product) {
     setEditingId(product.id);
+    setApplyToAllStock(false);
+    setApplyAllQty("");
     const { id, createdAt, ...rest } = product;
     void id; void createdAt;
     setForm({
@@ -148,6 +178,7 @@ export function Products() {
       description: "",
       brand: "",
       ...rest,
+      sizeStock: product.sizeStock ? { ...product.sizeStock } : undefined,
       jerseyYear: product.jerseyYear ? String(product.jerseyYear) : "",
     });
 
@@ -285,8 +316,19 @@ export function Products() {
     setSaving(true);
     try {
       const isJerseyVersion = mainCategory === "Jersey" && JERSEY_VERSIONS.includes(subCategory);
+      let normalizedSizeStock: Record<string, number> | undefined = undefined;
+      let resolvedStock = form.stock;
+      if (mainCategory === "Jersey" && form.sizeStock !== undefined) {
+        normalizedSizeStock = {};
+        for (const s of form.sizes || []) {
+          normalizedSizeStock[s] = Math.max(0, Number(form.sizeStock[s]) || 0);
+        }
+        resolvedStock = Object.values(normalizedSizeStock).reduce((sum, n) => sum + n, 0);
+      }
       const productPayload = {
         ...form,
+        stock: resolvedStock,
+        sizeStock: mainCategory === "Jersey" ? normalizedSizeStock : undefined,
         jerseyYear: isJerseyVersion && form.jerseyYear ? String(form.jerseyYear) : "",
       };
 
@@ -616,30 +658,134 @@ export function Products() {
 
             <div className="col-span-1 sm:col-span-2">
               <label className="mb-1.5 block text-sm font-medium text-slate-700">Available Sizes</label>
-              <div className="flex flex-wrap gap-4 mt-2">
-                {(mainCategory === "Boots"
-                  ? ["38(EU)", "39(EU)", "40(EU)", "41(EU)", "42(EU)", "43(EU)", "44(EU)", "45(EU)"]
-                  : ["xs", "s", "m", "l", "xl"]
-                ).map((size) => {
-                  const isChecked = form.sizes?.includes(size) || false;
-                  return (
-                    <label key={size} className="inline-flex items-center gap-2 cursor-pointer">
+              {mainCategory === "Jersey" ? (
+                <div className="space-y-3 mt-2">
+                  <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                    <label className="inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-slate-700">
                       <input
                         type="checkbox"
-                        checked={isChecked}
+                        checked={applyToAllStock}
                         onChange={(e) => {
-                          const nextSizes = e.target.checked
-                            ? [...(form.sizes || []), size]
-                            : (form.sizes || []).filter((s) => s !== size);
-                          setForm({ ...form, sizes: nextSizes });
+                          const checked = e.target.checked;
+                          setApplyToAllStock(checked);
+                          if (checked) applyUniformJerseyStock(applyAllQty);
                         }}
                         className="rounded border-slate-300 text-sky-600 focus:ring-sky-500 h-4 w-4"
                       />
-                      <span className="text-sm text-slate-700 uppercase">{size}</span>
+                      <span>Apply to all</span>
                     </label>
-                  );
-                })}
-              </div>
+                    <input
+                      type="number"
+                      min="0"
+                      disabled={!applyToAllStock}
+                      value={applyAllQty}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setApplyAllQty(val);
+                        if (applyToAllStock) applyUniformJerseyStock(val);
+                      }}
+                      placeholder="Stock qty"
+                      className="form-input w-28 py-1 text-sm disabled:bg-slate-100 disabled:text-slate-400"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-3">
+                    {JERSEY_SIZES.map((size) => {
+                      const isChecked = form.sizes?.includes(size) || false;
+                      return (
+                        <div key={size} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5">
+                          <label className="inline-flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                const checked = e.target.checked;
+                                const nextSizes = checked
+                                  ? [...(form.sizes || []), size]
+                                  : (form.sizes || []).filter((s) => s !== size);
+                                const nextSizeStock = { ...(form.sizeStock || {}) };
+                                nextSizes.forEach((s) => {
+                                  if (nextSizeStock[s] === undefined) {
+                                    nextSizeStock[s] = applyToAllStock
+                                      ? Math.max(0, parseInt(applyAllQty, 10) || 0)
+                                      : 0;
+                                  }
+                                });
+                                if (!checked) {
+                                  delete nextSizeStock[size];
+                                }
+                                const hasSizes = nextSizes.length > 0;
+                                const totalStock = Object.values(nextSizeStock).reduce((sum, n) => sum + (Number(n) || 0), 0);
+                                setForm((f) => ({
+                                  ...f,
+                                  sizes: nextSizes,
+                                  sizeStock: hasSizes ? nextSizeStock : undefined,
+                                  stock: totalStock,
+                                  status: totalStock === 0 ? "Out of Stock" : (f.status === "Draft" ? "Draft" : "Active"),
+                                }));
+                              }}
+                              className="rounded border-slate-300 text-sky-600 focus:ring-sky-500 h-4 w-4"
+                            />
+                            <span className="text-sm font-medium text-slate-700 uppercase w-5">{size}</span>
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            disabled={!isChecked}
+                            value={isChecked ? (form.sizeStock?.[size] === undefined ? "" : form.sizeStock[size]) : ""}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (applyToAllStock) setApplyToAllStock(false);
+                              const nextSizeStock: Record<string, number> = { ...(form.sizeStock || {}) };
+                              (form.sizes || []).forEach((s) => {
+                                if (s !== size && nextSizeStock[s] === undefined) nextSizeStock[s] = 0;
+                              });
+                              if (val === "") {
+                                delete nextSizeStock[size];
+                              } else {
+                                nextSizeStock[size] = Math.max(0, parseInt(val, 10) || 0);
+                              }
+                              const totalStock = Object.values(nextSizeStock).reduce((sum, n) => sum + (Number(n) || 0), 0);
+                              setForm((f) => ({
+                                ...f,
+                                sizeStock: nextSizeStock,
+                                stock: totalStock,
+                                status: totalStock === 0 ? "Out of Stock" : (f.status === "Draft" ? "Draft" : "Active"),
+                              }));
+                            }}
+                            placeholder="Qty"
+                            className="form-input w-20 py-1 text-sm disabled:bg-slate-100 disabled:text-slate-400"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-4 mt-2">
+                  {(mainCategory === "Boots"
+                    ? ["38(EU)", "39(EU)", "40(EU)", "41(EU)", "42(EU)", "43(EU)", "44(EU)", "45(EU)"]
+                    : JERSEY_SIZES
+                  ).map((size) => {
+                    const isChecked = form.sizes?.includes(size) || false;
+                    return (
+                      <label key={size} className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            const nextSizes = e.target.checked
+                              ? [...(form.sizes || []), size]
+                              : (form.sizes || []).filter((s) => s !== size);
+                            setForm({ ...form, sizes: nextSizes });
+                          }}
+                          className="rounded border-slate-300 text-sky-600 focus:ring-sky-500 h-4 w-4"
+                        />
+                        <span className="text-sm text-slate-700 uppercase">{size}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <Field label="SKU" >
               <input
@@ -686,12 +832,14 @@ export function Products() {
                 placeholder="799"
               />
             </Field>
-            <Field label="Stock" required={mainCategory !== "Boots"}>
+            <Field label={mainCategory === "Jersey" && form.sizeStock !== undefined ? "Total Stock (Auto)" : "Stock"} required={mainCategory !== "Boots"}>
               <input
                 type="number"
                 min="0"
+                readOnly={mainCategory === "Jersey" && form.sizeStock !== undefined}
                 value={form.stock === undefined || form.stock === null ? "" : form.stock}
                 onChange={(e) => {
+                  if (mainCategory === "Jersey" && form.sizeStock !== undefined) return;
                   const val = e.target.value;
                   if (mainCategory === "Boots") {
                     const parsed = parseInt(val, 10);
@@ -710,7 +858,7 @@ export function Products() {
                     });
                   }
                 }}
-                className="form-input"
+                className={`form-input ${mainCategory === "Jersey" && form.sizeStock !== undefined ? "bg-slate-50 text-slate-500 cursor-not-allowed" : ""}`}
                 placeholder="42"
               />
             </Field>

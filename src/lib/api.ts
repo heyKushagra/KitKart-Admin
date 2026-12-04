@@ -184,6 +184,13 @@ function sortProductsLatestFirst(products: Product[]): Product[] {
   });
 }
 
+function getEffectiveStock(data: any): number | undefined {
+  if (data.sizeStock && typeof data.sizeStock === "object" && Object.keys(data.sizeStock).length > 0) {
+    return Object.values(data.sizeStock).reduce((sum: number, val: any) => sum + (Number(val) || 0), 0);
+  }
+  return data.stockQuantity !== undefined ? data.stockQuantity : data.stock;
+}
+
 // ---------- Products API -----------------------------------------------------
 export const productsApi = {
   async list(): Promise<Product[]> {
@@ -192,7 +199,7 @@ export const productsApi = {
       const products: Product[] = [];
       querySnapshot.forEach((docSnap) => {
         const data = docSnap.data() || {};
-        const stock = data.stockQuantity !== undefined ? data.stockQuantity : data.stock;
+        const stock = getEffectiveStock(data);
         const status = stock === undefined || stock === null
           ? (data.status || "Active")
           : (stock === 0 ? "Out of Stock" : (data.status || "In Stock"));
@@ -215,7 +222,7 @@ export const productsApi = {
       const products: Product[] = [];
       querySnapshot.forEach((docSnap) => {
         const data = docSnap.data();
-        const stock = data.stockQuantity !== undefined ? data.stockQuantity : data.stock;
+        const stock = getEffectiveStock(data);
         const status = stock === undefined || stock === null
           ? (data.status || "Active")
           : (stock === 0 ? "Out of Stock" : (data.status || "In Stock"));
@@ -236,8 +243,9 @@ export const productsApi = {
     const newDocRef = doc(collection(firebaseDb, "products"));
     const createdAt = new Date().toISOString().slice(0, 10);
     const createdAtTimestamp = Date.now();
-    const { stock, price, ...rest } = input;
+    const { stock, price, sizeStock, ...rest } = input;
     const isBoot = rest.category?.toLowerCase().includes("boot");
+    const isJersey = rest.category?.toLowerCase().includes("jersey");
 
     // Handle image upload to firebase storage if it's a target category
     const { mainImage, optionalImages } = await handleTargetCategoryImages(
@@ -259,7 +267,17 @@ export const productsApi = {
       productData.price = price;
     }
 
-    if (stock !== undefined && stock !== null) {
+    if (isJersey && sizeStock && Object.keys(sizeStock).length > 0) {
+      const cleanSizeStock: Record<string, number> = {};
+      for (const [k, v] of Object.entries(sizeStock)) {
+        cleanSizeStock[k] = Math.max(0, Number(v) || 0);
+      }
+      const totalStock = Object.values(cleanSizeStock).reduce((sum, n) => sum + n, 0);
+      productData.sizeStock = cleanSizeStock;
+      productData.stock = totalStock;
+      productData.stockQuantity = totalStock;
+      productData.status = totalStock === 0 ? "Out of Stock" : (input.status || "In Stock");
+    } else if (stock !== undefined && stock !== null) {
       productData.stock = stock;
       productData.stockQuantity = stock;
       productData.status = stock === 0 ? "Out of Stock" : (input.status || "In Stock");
@@ -289,7 +307,7 @@ export const productsApi = {
   async update(id: string, input: Partial<Product>): Promise<Product> {
     await firebaseAuthReady;
     const docRef = doc(firebaseDb, "products", id);
-    const { stock, price, ...rest } = input;
+    const { stock, price, sizeStock, ...rest } = input;
     const isBoot = rest.category?.toLowerCase().includes("boot");
 
     let categoryToUse = rest.category;
@@ -299,6 +317,7 @@ export const productsApi = {
         categoryToUse = docSnap.data().category;
       }
     }
+    const isJersey = (categoryToUse || "").toLowerCase().includes("jersey");
 
     let mainImage = rest.mainImage;
     let optionalImages = rest.optionalImages;
@@ -331,13 +350,27 @@ export const productsApi = {
       updateData.price = deleteField();
     }
 
-    if (stock !== undefined && stock !== null) {
+    if (isJersey && sizeStock && Object.keys(sizeStock).length > 0) {
+      const cleanSizeStock: Record<string, number> = {};
+      for (const [k, v] of Object.entries(sizeStock)) {
+        cleanSizeStock[k] = Math.max(0, Number(v) || 0);
+      }
+      const totalStock = Object.values(cleanSizeStock).reduce((sum, n) => sum + n, 0);
+      updateData.sizeStock = cleanSizeStock;
+      updateData.stock = totalStock;
+      updateData.stockQuantity = totalStock;
+      updateData.status = totalStock === 0 ? "Out of Stock" : (input.status || "In Stock");
+    } else if (stock !== undefined && stock !== null) {
       updateData.stock = stock;
       updateData.stockQuantity = stock;
       updateData.status = stock === 0 ? "Out of Stock" : (input.status || "In Stock");
+      if (!isJersey || ("sizeStock" in input && (!sizeStock || Object.keys(sizeStock).length === 0))) {
+        updateData.sizeStock = deleteField();
+      }
     } else if (isBoot) {
       updateData.stock = deleteField();
       updateData.stockQuantity = deleteField();
+      updateData.sizeStock = deleteField();
       updateData.status = input.status || "Active";
     }
 
@@ -346,6 +379,9 @@ export const productsApi = {
       updateData.jerseyYear = deleteField();
     } else if (input.category) {
       updateData.contactForPrice = deleteField();
+      if (!isJersey) {
+        updateData.sizeStock = deleteField();
+      }
     }
 
     if (rest.jerseyYear !== undefined) {
@@ -361,7 +397,7 @@ export const productsApi = {
     await updateDoc(docRef, cleanUpdateData);
     const docSnap = await getDoc(docRef);
     const data = docSnap.data() as any;
-    const updatedStock = data.stockQuantity !== undefined ? data.stockQuantity : data.stock;
+    const updatedStock = getEffectiveStock(data);
     const updatedStatus = updatedStock === undefined || updatedStock === null
       ? (data.status || "Active")
       : (updatedStock === 0 ? "Out of Stock" : (data.status || "In Stock"));

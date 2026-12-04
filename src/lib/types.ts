@@ -19,6 +19,7 @@ export interface Product {
   createdAtTimestamp?: number;
   tag?: "New" | "Sale" | "Hot" | "Trendy" | "IPL" | "EXCLUSIVE" | "FIFA" | "";
   sizes?: string[];
+  sizeStock?: Record<string, number>;
   description?: string;
   contactForPrice?: boolean;
   brand?: string;
